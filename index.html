@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Reaction Time Test</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; font-family: system-ui, Arial, sans-serif; }
+  .wrap {
+    height: 100%;
+    display: grid;
+    place-items: center;
+    text-align: center;
+    padding: 20px;
+  }
+  .panel {
+    width: min(520px, 92vw);
+    border-radius: 16px;
+    padding: 28px 24px 32px;
+    transition: background 0.2s ease, transform 0.1s ease;
+    user-select: none;
+    cursor: pointer;
+  }
+  h1 { margin: 0 0 6px; font-size: 28px; }
+  p { margin: 8px 0; font-size: 16px; opacity: 0.9; }
+  .result { font-size: 40px; margin-top: 10px; font-weight: 700; }
+  .best { font-size: 14px; margin-top: 6px; opacity: 0.8; }
+  /* States */
+  .idle  { background: #eceff1; }
+  .wait  { background: #ffcc80; }   /* orange – waiting, don't click */
+  .ready { background: #a5d6a7; }   /* green – click now! */
+  .oops  { background: #ef9a9a; }   /* red – too soon */
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div id="panel" class="panel idle" aria-live="polite">
+      <h1>Reaction Time Test</h1>
+      <p id="msg">Click anywhere on this card to start.</p>
+      <div id="result" class="result"></div>
+      <div id="best" class="best"></div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const panel  = document.getElementById('panel');
+  const msg    = document.getElementById('msg');
+  const result = document.getElementById('result');
+  const bestEl = document.getElementById('best');
+
+  let state = 'idle';      // 'idle' | 'wait' | 'ready' | 'after' | 'oops'
+  let startTime = 0;
+  let timer = null;
+  let best = Infinity;     // session best (refresh resets). Swap to localStorage if you want it persisted.
+
+  function setState(next) {
+    panel.classList.remove('idle','wait','ready','oops');
+    panel.classList.add(next);
+    state = next;
+  }
+
+  function showBest() {
+    bestEl.textContent = isFinite(best) ? `Best: ${best} ms` : '';
+  }
+
+  function start() {
+    clearTimeout(timer);
+    result.textContent = '';
+    setState('wait');
+    msg.textContent = 'Wait for green...';
+    const delay = 1000 + Math.random() * 2000; // 1–3s
+    timer = setTimeout(() => {
+      setState('ready');
+      msg.textContent = 'GO! Tap/click now!';
+      startTime = performance.now();
+    }, delay);
+  }
+
+  function tooSoon() {
+    clearTimeout(timer);
+    setState('oops');
+    msg.textContent = 'Too soon! Click to try again.';
+    result.textContent = '';
+  }
+
+  function record() {
+    const rt = Math.round(performance.now() - startTime);
+    result.textContent = `${rt} ms`;
+    if (rt < best) best = rt;
+    showBest();
+    setState('after');
+    msg.textContent = 'Nice! Click to try again.';
+  }
+
+  panel.addEventListener('click', () => {
+    if (state === 'idle' || state === 'after' || state === 'oops') {
+      start();
+    } else if (state === 'wait') {
+      tooSoon();
+    } else if (state === 'ready') {
+      record();
+    }
+  });
+
+  // Init
+  showBest();
+})();
+</script>
+</body>
+</html>
